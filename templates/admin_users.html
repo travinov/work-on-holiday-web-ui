@@ -73,6 +73,13 @@
             <td role="cell" data-label="Действия" class="user-actions-cell">
               <div class="action-row user-actions">
                 <a href="/employee?admin_mode=1&employee_key={{ user.employee_key }}">Открыть кабинет</a>
+                <button
+                  class="btn btn-outline-primary"
+                  type="button"
+                  data-edit-employee-name
+                  data-employee-key="{{ user.employee_key }}"
+                  data-full-name="{{ user.full_name }}"
+                >Исправить ФИО</button>
                 <form action="/admin/employee/reissue-token" method="post">
                   <input type="hidden" name="employee_key" value="{{ user.employee_key }}" />
                   <button class="btn btn-primary" type="submit" aria-label="Перевыпустить токен: {{ user.full_name }}">Перевыпустить токен</button>
@@ -88,6 +95,26 @@
     </table>
     </div>
   </div>
+  <dialog id="employee-name-dialog" aria-labelledby="employee-name-dialog-title">
+    <form class="employee-name-dialog-form" action="/admin/employee/full-name" method="post">
+      <input type="hidden" name="employee_key" />
+      <h2 id="employee-name-dialog-title">Исправить ФИО</h2>
+      <p class="muted">Текущее ФИО: <strong data-current-full-name></strong></p>
+      <p class="alert alert-warning">Новое ФИО будет записано во все заявки сотрудника, включая исторические. Токен, права и внутренний идентификатор сохранятся.</p>
+      <label for="corrected-full-name">
+        Новое ФИО
+        <input class="form-control" id="corrected-full-name" type="text" name="new_full_name" maxlength="{{ full_name_max_length }}" autocomplete="off" required />
+      </label>
+      <label for="employee-name-change-reason">
+        Причина изменения
+        <textarea class="form-control" id="employee-name-change-reason" name="change_reason" maxlength="{{ status_reason_max_length }}" placeholder="Например: опечатка при регистрации" required></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button class="btn btn-outline-secondary" type="button" data-close-employee-name-dialog>Отмена</button>
+        <button class="btn btn-primary" type="submit">Сохранить ФИО</button>
+      </div>
+    </form>
+  </dialog>
 {% endblock %}
 {% block scripts %}
 <script src="{{ asset_url('js/admin-users.js') }}"></script>

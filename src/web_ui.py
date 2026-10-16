@@ -282,6 +282,19 @@ def validate_new_employee_full_name(value: str, *, no_patronymic: bool = False) 
     )
 
 
+def normalize_full_name_display(value: str) -> str:
+    return " ".join((value or "").strip().split())
+
+
+def validate_corrected_employee_full_name(value: str) -> bool:
+    normalized = normalize_full_name_display(value)
+    parts_count = len(normalized.split(" ")) if normalized else 0
+    return parts_count in {2, 3} and validate_new_employee_full_name(
+        normalized,
+        no_patronymic=parts_count == 2,
+    )
+
+
 def normalize_systems_text(value: str) -> str:
     parts = [part.strip() for part in re.split(r"\n|\|", value or "") if part.strip()]
     return " | ".join(parts)
@@ -475,6 +488,73 @@ def register_employee_directory_entry(
         (full_name_key, full_name_display, work_email, now, now),
     )
     return {"employee_key": full_name_key, "full_name": full_name_display}
+
+
+def update_employee_full_name(
+    conn: sqlite3.Connection,
+    *,
+    employee_key: str,
+    new_full_name: str,
+    change_reason: str,
+    changed_by: str,
+) -> int:
+    normalized_name = normalize_full_name_display(new_full_name)
+    normalized_reason = " ".join((change_reason or "").strip().split())
+    if not validate_corrected_employee_full_name(normalized_name):
+        raise ValueError(
+            "Укажите Фамилия Имя или Фамилия Имя Отчество кириллицей; "
+            "буква Ё и дефис разрешены"
+        )
+    if not normalized_reason:
+        raise ValueError("Укажите причину исправления ФИО")
+    if len(normalized_reason) > STATUS_REASON_MAX_LENGTH:
+        raise ValueError(f"Причина не может быть длиннее {STATUS_REASON_MAX_LENGTH} символов")
+
+    old_full_name = get_employee_display_name(conn, employee_key)
+    if not old_full_name:
+        raise ValueError("Сотрудник не найден")
+    old_full_name = normalize_full_name_display(old_full_name)
+    if old_full_name == normalized_name:
+        raise ValueError("Новое ФИО совпадает с текущим")
+
+    now = datetime.now().isoformat(timespec="seconds")
+    conn.execute(
+        """
+        INSERT INTO app_employee_directory (
+            full_name_key, full_name, work_email, local_phone, mobile_phone,
+            position_short_name, grade_num, created_at, updated_at
+        ) VALUES (?, ?, NULL, NULL, NULL, NULL, NULL, ?, ?)
+        ON CONFLICT(full_name_key) DO UPDATE SET
+            full_name = excluded.full_name,
+            updated_at = excluded.updated_at;
+        """,
+        (employee_key, normalized_name, now, now),
+    )
+    updated_responses = conn.execute(
+        """
+        UPDATE survey_responses
+        SET full_name = ?, full_name_normalized = ?
+        WHERE full_name_key = ?;
+        """,
+        (normalized_name, normalized_name, employee_key),
+    ).rowcount
+    conn.execute(
+        """
+        INSERT INTO app_employee_name_audit (
+            employee_key, old_full_name, new_full_name,
+            change_reason, changed_by, changed_at
+        ) VALUES (?, ?, ?, ?, ?, ?);
+        """,
+        (
+            employee_key,
+            old_full_name,
+            normalized_name,
+            normalized_reason,
+            changed_by,
+            now,
+        ),
+    )
+    return int(updated_responses)
 
 
 def upsert_employee_token(conn: sqlite3.Connection, full_name_key: str, token: str, reissued: bool = False) -> None:
@@ -2313,6 +2393,39 @@ def admin_update_employee_grade(request: Request, employee_key: str = Form(...),
         conn.commit()
 
     return redirect_with_message("/admin/users", "Признак грейда сотрудника обновлен", "success")
+
+
+@app.post("/admin/employee/full-name")
+def admin_update_employee_full_name(
+    request: Request,
+    employee_key: str = Form(...),
+    new_full_name: str = Form(...),
+    change_reason: str = Form(""),
+) -> RedirectResponse:
+    if not is_admin_or_superuser_request(request):
+        return redirect_with_message("/", "Исправление ФИО доступно только администратору", "error")
+
+    with get_db_connection() as conn:
+        ensure_app_tables(conn)
+        conn.commit()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            updated_responses = update_employee_full_name(
+                conn,
+                employee_key=employee_key.strip(),
+                new_full_name=new_full_name,
+                change_reason=change_reason,
+                changed_by=get_admin_actor_key(request),
+            )
+        except ValueError as exc:
+            return redirect_with_message("/admin/users", str(exc), "error")
+        conn.commit()
+
+    return redirect_with_message(
+        "/admin/users",
+        f"ФИО исправлено. Обновлено заявок и исторических записей: {updated_responses}",
+        "success",
+    )
 
 
 @app.post("/admin/employee/admin-role")

@@ -215,6 +215,26 @@ def ensure_app_tables(conn: sqlite3.Connection) -> None:
 
     conn.execute(
         """
+        CREATE TABLE IF NOT EXISTS app_employee_name_audit (
+            audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_key TEXT NOT NULL,
+            old_full_name TEXT NOT NULL,
+            new_full_name TEXT NOT NULL,
+            change_reason TEXT NOT NULL,
+            changed_by TEXT NOT NULL,
+            changed_at TEXT NOT NULL
+        );
+        """
+    )
+    conn.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_app_employee_name_audit_employee
+        ON app_employee_name_audit (employee_key, changed_at);
+        """
+    )
+
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS app_period_lock (
             lock_id INTEGER PRIMARY KEY AUTOINCREMENT,
             lock_type TEXT NOT NULL CHECK(lock_type IN ('planning', 'actual')),
