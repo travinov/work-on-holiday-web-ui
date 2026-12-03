@@ -258,7 +258,7 @@
     {% endif %}
 
     {% for req in requests %}
-      <details class="card request-item">
+      <details class="card request-item" id="request-{{ req.response_id }}"{% if req.response_id == request_id %} open{% endif %}>
         <summary>
           <div class="summary-row">
             <div class="summary-main">

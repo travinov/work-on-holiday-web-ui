@@ -1890,7 +1890,7 @@ class WeeklyReportingAndLocksTest(unittest.TestCase):
         self.assertIn('maxlength="150"', requests_response.text)
         self.assertIn('id="request-status-filter"', requests_response.text)
         self.assertIn('id="request-date-filter"', requests_response.text)
-        self.assertIn("Открыть кабинет", requests_response.text)
+        self.assertIn("Открыть заявку", requests_response.text)
         self.assertIn('class="task-preview"', requests_response.text)
         self.assertIn('data-delete-request', requests_response.text)
         self.assertIn('id="delete-request-dialog"', requests_response.text)

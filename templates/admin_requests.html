@@ -76,7 +76,6 @@
               {% else %}
                 —
               {% endif %}
-              {% if item.actual_work_comment %}<div style="white-space: pre-wrap; margin-top: 6px;"><strong>Комментарий:</strong> {{ item.actual_work_comment }}</div>{% endif %}
             </td>
             <td role="cell" data-label="Закрытие">
               {% if item.planning_lock_label %}<div>Прием: {{ item.planning_lock_label }}</div>{% endif %}
@@ -85,7 +84,7 @@
               {% if not item.planning_lock_label and not item.actual_lock_label and not item.lock_week_label %}—{% endif %}
             </td>
             <td role="cell" data-label="Действия" class="request-actions-cell">
-              <a href="/employee?admin_mode=1&employee_key={{ item.employee_key }}">Открыть кабинет</a>
+              <a href="/employee?{{ {'admin_mode': 1, 'employee_key': item.employee_key, 'request_id': item.response_id}|urlencode }}#request-{{ item.response_id }}">Открыть заявку</a>
               {% if item.allowed_statuses|length > 1 %}
               <form class="status-form" action="/admin/request/status" method="post" style="margin-top: 8px;">
                 <input type="hidden" name="employee_key" value="{{ item.employee_key }}" />

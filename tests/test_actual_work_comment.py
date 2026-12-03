@@ -4,6 +4,7 @@ import re
 import sqlite3
 import tempfile
 import unittest
+from html import unescape
 from pathlib import Path
 from unittest.mock import patch
 
@@ -144,8 +145,39 @@ class ActualWorkCommentTests(unittest.TestCase):
         before = self.state()
         self.save(actual_work_comment='Чужая правка', admin_mode='1')
         self.assertEqual(self.state(), before)
+
+    def test_admin_list_hides_comment_and_links_to_expanded_request(self):
+        comment = 'Проверены отчёты\n' * 20 + '<примечание>'
+        self.save(actual_work_comment=comment)
+        with ui.get_db_connection() as conn:
+            conn.execute(
+                """INSERT INTO survey_responses (
+                    response_id, full_name_key, full_name, request_type,
+                    planned_work_date, planned_work_time
+                ) SELECT 2, full_name_key, full_name, request_type, planned_work_date,
+                         '18:00 - 20:00'
+                  FROM survey_responses WHERE response_id = 1"""
+            )
+
         with self.admin_client() as admin:
-            self.assertIn('&lt;script&gt;', admin.get('/admin/requests').text)
+            requests_page = admin.get('/admin/requests').text
+            self.assertNotIn('Проверены отчёты', requests_page)
+            self.assertIn('10:00 - 12:00', requests_page)
+            link = re.search(r'href="(/employee\?[^"\s]+#request-1)"', requests_page)
+            self.assertIsNotNone(link)
+
+            cabinet = admin.get(unescape(link[1])).text
+            self.assertRegex(cabinet, r'<details\b[^>]*id="request-1" open>')
+            self.assertRegex(cabinet, r'<details\b[^>]*id="request-2">')
+            self.assertRegex(
+                unescape(cabinet),
+                rf'<textarea\b[^>]*id="actual-comment-1"[^>]*>{re.escape(comment)}</textarea>',
+            )
+
+        self.client.cookies.set(ui.EMPLOYEE_TOKEN_COOKIE_NAME, 'manager-token')
+        other_cabinet = self.client.get(unescape(link[1])).text
+        self.assertNotIn('id="request-1"', other_cabinet)
+        self.assertNotIn('Проверены отчёты', other_cabinet)
 
     def test_empty_fact_starts_readonly_and_saved_fact_is_editable(self):
         page = self.client.get('/employee').text

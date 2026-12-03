@@ -1500,7 +1500,6 @@ def get_admin_requests_overview() -> list[dict[str, Any]]:
                 st.returned_for_correction,
                 st.actual_work_date,
                 st.actual_work_time,
-                st.actual_work_comment,
                 lock.week_start,
                 lock.week_end,
                 lock.locked_at,
@@ -2184,6 +2183,7 @@ def employee_cabinet(
     level: str = "info",
     admin_mode: int = 0,
     create_open: int = 0,
+    request_id: int | None = None,
 ) -> HTMLResponse:
     admin_session = get_admin_session(request)
     is_admin = admin_session is not None
@@ -2219,6 +2219,7 @@ def employee_cabinet(
             "employees": employees,
             "selected": selected,
             "requests": requests,
+            "request_id": request_id,
             "msg": msg,
             "level": level,
             "today": date.today().isoformat(),
