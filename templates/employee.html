@@ -707,7 +707,9 @@
         form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
           button.disabled = true;
           button.dataset.originalText = button.textContent;
-          button.textContent = "Отправка...";
+          const label = button.querySelector('[data-woh-button-label]');
+          if (label) label.textContent = "Отправка...";
+          else button.textContent = "Отправка...";
         });
       });
     });

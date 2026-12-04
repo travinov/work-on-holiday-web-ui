@@ -18,9 +18,9 @@ from urllib.parse import quote, urlencode
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 try:
+    from src.ui_templates import InterfaceTemplates
     from src.app_request_state import STATUS_LABELS, VALID_STATUSES, ensure_app_tables
     from src.db_schema import ensure_core_tables
     from src.request_export import request_export_response
@@ -32,6 +32,7 @@ try:
         validate_time_range as validate_work_time_range,
     )
 except ModuleNotFoundError:
+    from ui_templates import InterfaceTemplates
     from app_request_state import STATUS_LABELS, VALID_STATUSES, ensure_app_tables
     from db_schema import ensure_core_tables
     from request_export import request_export_response
@@ -77,7 +78,7 @@ DELETE_CHALLENGE_ANSWER_MAX_LENGTH = 3
 
 app = FastAPI(title="Work On Holiday - Web UI")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+templates = InterfaceTemplates(directory=str(TEMPLATES_DIR))
 
 
 @lru_cache(maxsize=32)

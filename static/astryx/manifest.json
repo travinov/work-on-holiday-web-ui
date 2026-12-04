@@ -1,0 +1,16 @@
+{
+  "interface": "astryx",
+  "version": "2026.12.04",
+  "packages": {
+    "@astryxdesign/core": "0.7.15",
+    "@astryxdesign/theme-neutral": "0.7.15",
+    "@stylexjs/stylex": "0.19.2",
+    "lucide-react": "1.72.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "sha256": {
+    "app.js": "81f76767863d88f4dcaa20bc069dd8c7cd1c8f9574563bdcf4289849fd470264",
+    "app.css": "b76ac7afd7cab846ff071805294300e2215a16dd8221eae9d6ff1143368e887d"
+  }
+}

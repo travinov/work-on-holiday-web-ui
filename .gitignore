@@ -24,3 +24,6 @@ dist/
 # Local browser verification artifacts
 .playwright-cli/
 output/playwright/
+
+# Astryx build dependencies (compiled local assets are included in releases)
+frontend/astryx/node_modules/
